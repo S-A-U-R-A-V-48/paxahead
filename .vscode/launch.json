@@ -1,0 +1,9 @@
+{
+  "version":"0.2.0",
+  "configurations":[
+    {"name":"1. Explore the dashboard","type":"debugpy","request":"launch","module":"streamlit","args":["run","app.py"],"console":"integratedTerminal"},
+    {"name":"2. Quick training check","type":"debugpy","request":"launch","module":"route_lab.train","args":["--quick"],"console":"integratedTerminal"},
+    {"name":"3. Train full models","type":"debugpy","request":"launch","module":"route_lab.train","args":["--experiments"],"console":"integratedTerminal"},
+    {"name":"4. Serve historical API","type":"debugpy","request":"launch","module":"uvicorn","args":["api:app","--port","8000"],"console":"integratedTerminal"}
+  ]
+}

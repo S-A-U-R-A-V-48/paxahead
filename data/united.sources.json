@@ -1,0 +1,102 @@
+[
+  {
+    "file": "t100_seg_2015.parquet",
+    "sha256": "995cfd92e03ea7d467c9082bf60378fd418572ced12ba5fa3c931ee23a7e28eb",
+    "year": 2015,
+    "raw_rows": 454224,
+    "duplicates": 0,
+    "bad_groups": 324,
+    "ua_rows": 7378,
+    "months": 12
+  },
+  {
+    "file": "t100_seg_2016.parquet",
+    "sha256": "1c1af630875cf1f7841cc0ce348f67d0d294985c7c767b0c715714d25f62a76e",
+    "year": 2016,
+    "raw_rows": 470597,
+    "duplicates": 0,
+    "bad_groups": 518,
+    "ua_rows": 7895,
+    "months": 12
+  },
+  {
+    "file": "t100_seg_2017.parquet",
+    "sha256": "fc0a156ff3d79fcdbf1f969ba2364a0b528a290635e6852cb41c1e537236a32e",
+    "year": 2017,
+    "raw_rows": 464429,
+    "duplicates": 0,
+    "bad_groups": 365,
+    "ua_rows": 8413,
+    "months": 12
+  },
+  {
+    "file": "t100_seg_2018.parquet",
+    "sha256": "a2aff30e90801becfae111f9edae069a5c2577257e407723d3613e02f60ad26a",
+    "year": 2018,
+    "raw_rows": 474138,
+    "duplicates": 0,
+    "bad_groups": 374,
+    "ua_rows": 9141,
+    "months": 12
+  },
+  {
+    "file": "t100_seg_2019.parquet",
+    "sha256": "39b6ac1dc3100803da8423ca4a3b87c5614127405e004a984606315fe9b438ed",
+    "year": 2019,
+    "raw_rows": 487923,
+    "duplicates": 0,
+    "bad_groups": 259,
+    "ua_rows": 9372,
+    "months": 12
+  },
+  {
+    "file": "t100_seg_2022.parquet",
+    "sha256": "cae43896de63531ec793509b5424cb62d01b31e768069a7ac411aa77281cabec",
+    "year": 2022,
+    "raw_rows": 508683,
+    "duplicates": 0,
+    "bad_groups": 371,
+    "ua_rows": 9892,
+    "months": 12
+  },
+  {
+    "file": "t100_seg_2023.parquet",
+    "sha256": "eee1d6a8602fcf98eb1e5d438f5db9a4ebd57f0100cfcc39b4a852e366535bd5",
+    "year": 2023,
+    "raw_rows": 527784,
+    "duplicates": 0,
+    "bad_groups": 318,
+    "ua_rows": 10768,
+    "months": 12
+  },
+  {
+    "file": "t100_seg_2024.parquet",
+    "sha256": "ae74330ab2783e731df3900b97027393c70ef75595b2976644802305e75f941c",
+    "year": 2024,
+    "raw_rows": 549552,
+    "duplicates": 0,
+    "bad_groups": 362,
+    "ua_rows": 11036,
+    "months": 12
+  },
+  {
+    "file": "t100_seg_2025.parquet",
+    "sha256": "e4ebe9ef53e2887093662540810563dc36bb63ac35535f91ed669597d60cc80c",
+    "year": 2025,
+    "raw_rows": 571262,
+    "duplicates": 0,
+    "bad_groups": 219,
+    "ua_rows": 11393,
+    "months": 12
+  },
+  {
+    "file": "t100_seg_2026.parquet",
+    "sha256": "dec33256d23f556d120d6878e9e4ac17ccaacdd4023aa6a0b117b4ebc9b64c9c",
+    "year": 2026,
+    "raw_rows": 381593,
+    "duplicates": 0,
+    "bad_groups": 545,
+    "ua_rows": 8538,
+    "months": 8
+  }
+]

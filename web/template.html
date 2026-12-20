@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>United Route Lab · Passenger forecasts</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#132f46;font:15px/1.5 "Segoe UI",Arial,sans-serif}
+header{background:#112d44;color:white}main,nav{max-width:1140px;margin:auto;padding:0 26px}
+nav,.row,.legend,.pair{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+nav{height:66px;letter-spacing:.02em}nav b{display:flex;align-items:center;gap:12px;font-size:18px}
+nav span,small,label,.cap{font:700 11px/1.5 "Segoe UI",Arial;letter-spacing:.12em;text-transform:uppercase}
+nav span{color:#c1d0dc}h1{font-size:clamp(31px,4vw,50px);line-height:1.05;letter-spacing:-.047em;margin:9px 0}
+h2{font-size:20px;margin:0;letter-spacing:-.02em}p{margin:6px 0;color:#54697a}small,.cap{color:#09716b}
+.intro{padding:32px 0 24px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:18px}
+.panel,.card{background:white;border:1px solid #dbe3e7;border-radius:15px;padding:21px 24px}
+.card strong{display:block;margin:3px 0;font-size:32px;font-weight:650;letter-spacing:-.04em}
+.card:first-child{background:#0b635e;color:white;border-color:#0b635e}
+.card:first-child p,.card:first-child small{color:#cff2ee}.card p,.panel p{font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(270px,1fr);gap:18px}
+select,button{border-radius:8px;border:1px solid #bbcad3;background:white;color:#183951;font:600 14px "Segoe UI",Arial;padding:10px 12px;cursor:pointer}
+select{min-width:147px}label{display:block;margin-bottom:6px;color:#526879}button:hover{background:#eef8f7}
+.legend{justify-content:flex-start;font-size:13px;color:#435b6d;margin:9px 0 3px}
+.legend span:before{content:"";display:inline-block;width:18px;border-top:3px solid #173b59;vertical-align:middle;margin-right:6px}
+.legend span+span:before{border-color:#db652d;border-top-style:dashed}
+#trend{width:100%;display:block}#trend text{font:12px "Segoe UI",Arial;fill:#54697a}
+#chartTitle{font-size:26px}.point{cursor:pointer}.point:hover{fill:#f5b28466}
+#readout{padding:12px 14px;background:#eff4f6;border-radius:9px;font-size:14px;font-variant-numeric:tabular-nums}
+#readout b{color:#173b59}.forecast{color:#aa471b}.panel input{width:100%;accent-color:#087870}
+#month{width:100%;margin-bottom:14px}.pair{margin-top:10px;gap:4px}.pair b{font-variant-numeric:tabular-nums}
+hr{border:0;border-top:1px solid #dce5e9;margin:16px 0}
+.ratio{font-size:26px;color:#086961}#scenario{line-height:1.4}
+#change{font-weight:bold;color:#006963}.info{margin-top:18px}
+.bar{height:9px;border-radius:8px;background:#eaf0f2;flex:1}.bar div{height:100%;border-radius:8px;background:#7895ab}
+.barRow{display:grid;align-items:center;grid-template-columns:166px 1fr 64px;gap:12px;margin-top:12px;font-size:14px}
+.barRow b{text-align:right}.barRow:first-child .bar div{background:#0b7870}
+footer{padding:24px 0 36px;color:#607384;font-size:13px}a{color:#006962}
+@media(max-width:830px){.grid{grid-template-columns:1fr}.card,.panel{padding:16px}.card strong{font-size:25px}.cards{gap:9px}main,nav{padding:0 16px}}
+@media(max-width:570px){nav span{display:none}.cards{grid-template-columns:1fr}.card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px}.card p{grid-column:1/3}.intro{padding-top:24px}.barRow{grid-template-columns:128px 1fr 54px;font-size:12px}.legend{margin-bottom:12px}#trend text{font-size:15px}}
+</style>
+</head>
+<body>
+<header><nav><b><svg width="34" height="30" viewBox="0 0 34 30" fill="none" aria-hidden="true"><path d="M5 23Q11 3 28 7" stroke="#8fe3ce" stroke-width="2" stroke-dasharray="4 3"/><circle cx="5" cy="23" r="3.5" fill="#8fe3ce"/><circle cx="28" cy="7" r="4" fill="#fff"/></svg>United Route Lab</b><span>Independent study &nbsp; / &nbsp; BTS T-100</span></nav></header>
+<main>
+<section class="row intro"><div><div class="cap">Domestic operations &nbsp; / &nbsp; Jan 2024 – Feb 2026</div><h1>One month ahead</h1><p>How close did the forecast come to United’s actual passenger traffic?</p></div>
+<div><label for="route">Choose a direction</label><select id="route"></select></div></section>
+<div class="cards">
+<div class="card"><small>Network WMAPE</small><strong id="network"></strong><p id="scope"></p></div>
+<div class="card"><small>Selected route WMAPE</small><strong id="error"></strong><p id="edge"></p></div>
+<div class="card"><small>Average absolute miss</small><strong id="mae"></strong><p id="count"></p></div></div>
+<div class="grid">
+<section class="panel"><div class="row"><h2 id="chartTitle"></h2><button id="download">Export CSV ↓</button></div>
+<div class="legend"><span>Actual passengers</span><span>XGBoost forecast</span></div>
+<svg id="trend" role="img" aria-label="Monthly passengers and estimates. Select any month for values."></svg>
+<div class="row" id="readout" aria-live="polite"></div>
+<p>Select a point or pick a month to inspect the forecast. Gaps mark months without an eligible comparison.</p></section>
+<section class="panel"><h2>Seat planning</h2><p>Hold the passenger forecast fixed and change the number of seats.</p>
+<label for="month" style="margin-top:14px">Forecast month</label><select id="month"></select>
+<div class="row"><label for="seats">Seats vs prior month</label><span id="change">0%</span></div>
+<input id="seats" type="range" min="-30" max="30" step="1" value="0">
+<div class="pair">Hypothetical seats <b id="supply"></b></div>
+<div class="pair">Forecast volume / seats <b id="ratio" class="ratio"></b></div>
+<p id="scenario"></p><hr>
+<div class="pair">Separate load forecast <b id="load"></b></div>
+<p>This model estimates the share of seats filled. Moving the slider changes only the seat scenario.</p></section>
+</div>
+<section class="panel info"><h2>Network forecast errors</h2><p>Lower is better. Weighted mean absolute percentage error divides total absolute error by total actual passengers.</p><div id="bars"></div></section>
+<footer>United-operated domestic service only. Models use the previous completed month, before allowing for publication delays. This historical study measures passengers carried. It cannot measure unmet demand or profit. Route values rounded for display. No airline affiliation.<br>
+<a href="https://doi.org/10.1007/s44163-026-02300-1">Read the paper</a> · <a href="https://www.transtats.bts.gov/tables.asp?QO_VQ=EED&amp;QO_anzr=Nv4">BTS data</a></footer>
+</main>
+<script>
+const payload=__BACKTEST__;
+const {records,months,scores}=payload;
+const el=id=>document.getElementById(id), fmt=x=>Math.round(x).toLocaleString("en-US");
+const pct=x=>(100*x).toFixed(1)+"%";
+const dates=months.map(m=>new Date(m+"-01T12:00:00Z").toLocaleDateString("en-US",{month:"short",year:"numeric",timeZone:"UTC"}));
+const routes=Object.keys(records);
+for(const route of routes) el("route").add(new Option(route.replace("-"," → "),route));
+el("route").value=records["EWR-SFO"]?"EWR-SFO":routes[0];
+el("scope").textContent=fmt(payload.observations)+" observations across "+routes.length+" routes";
+el("network").textContent=scores.XGBoost.toFixed(2)+"%";
+for(const [name,value] of Object.entries(scores).sort((a,b)=>a[1]-b[1])){
+ el("bars").insertAdjacentHTML("beforeend",'<div class="barRow">'+name+'<div class="bar"><div style="width:'+value/Math.max(...Object.values(scores))*100+'%"></div></div><b>'+value.toFixed(2)+'%</b></div>');
+}
+let rows=[];
+function updateRoute(){
+ rows=records[el("route").value];
+ el("month").replaceChildren();
+ for(const row of rows) el("month").add(new Option(dates[row[0]],row[0]));
+ el("month").selectedIndex=rows.length-1;
+ el("seats").value=0;
+ el("chartTitle").textContent=el("route").value.replace("-"," → ");
+ const sum=fn=>rows.reduce((s,r)=>s+fn(r),0);
+ const total=sum(r=>r[1]),loss=sum(r=>Math.abs(r[2]-r[1])),base=sum(r=>Math.abs(r[5]-r[1]));
+ el("error").textContent=total?(100*loss/total).toFixed(2)+"%":"—";
+ el("edge").textContent=total?Math.abs((loss-base)*100/total).toFixed(2)+" points "+(loss<=base?"lower":"higher")+" than last month’s baseline":"Zero recorded passengers";
+ el("mae").textContent=fmt(loss/rows.length);
+ el("count").textContent="Passengers per month · "+rows.length+" months scored";
+ redraw();
+}
+function scenario(){
+ const [,a,f,s,l]=rows[el("month").selectedIndex],change=+el("seats").value;
+ const offered=Math.max(1,Math.round(s*(1+change/100)));
+ el("supply").textContent=fmt(offered);
+ el("change").textContent=(change>0?"+":"")+change+"%";
+ el("ratio").textContent=pct(f/offered);
+ el("load").textContent=pct(l/10000);
+ el("scenario").textContent=f>offered?fmt(f-offered)+" forecast passengers exceed this seat count.":fmt(offered-f)+" seats remain at this volume.";
+}
+function redraw(){
+ const [k,a,f]=rows[el("month").selectedIndex];
+ el("readout").innerHTML="<b>"+dates[k]+"</b><span>Actual <b>"+fmt(a)+"</b></span><span class='forecast'>Forecast "+fmt(f)+"</span><span>Miss "+(f>a?"+":"")+fmt(f-a)+"</span>";
+ const svg=el("trend"),w=Math.max(440,svg.clientWidth),h=284;
+ svg.setAttribute("viewBox","0 0 "+w+" "+h);
+ const values=rows.flatMap(r=>[r[1],r[2]]),lo=Math.min(...values),hi=Math.max(...values);
+ const step=Math.max(1,Math.ceil((hi-lo)/3.5/100)*100),bottom=Math.max(0,Math.floor(lo/step)*step);
+ const top=bottom+step*Math.max(4,Math.ceil((hi-bottom)/step));
+ const X=i=>62+i*(w-86)/(months.length-1),Y=v=>h-38-(v-bottom)*(h-63)/(top-bottom);
+ let content="";
+ for(let v=bottom;v<=top;v+=step)content+='<path stroke="#dfE7eb" d="M58 '+Y(v)+' H'+(w-15)+'"/><text x="52" y="'+(Y(v)+4)+'" text-anchor="end">'+fmt(v)+'</text>';
+ for(let i=0;i<months.length;i+=6)content+='<text x="'+X(i)+'" y="'+(h-11)+'" text-anchor="middle">'+dates[i].replace(" 20"," ’")+'</text>';
+ content+='<path d="M'+X(k)+' 12V'+(h-33)+'" stroke="#9cabb5" stroke-dasharray="3 3"/>';
+ [1,2].forEach((j)=>{
+ const color=j===1?"#173b59":"#db652d";
+ const path=rows.map((r,i)=>(i&&rows[i-1][0]+1===r[0]?"L":"M")+X(r[0])+" "+Y(r[j])).join(" ");
+ content+='<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="2.6" stroke-dasharray="'+(j===2?"6 4":"none")+'"/>';
+ for(const row of rows)content+='<circle cx="'+X(row[0])+'" cy="'+Y(row[j])+'" r="'+(row[0]===k?5.5:3.2)+'" fill="'+color+'" stroke="white" stroke-width="1.3"/>';
+ });
+ const width=(w-86)/(months.length-1);
+ for(const r of rows)content+='<rect data-m="'+r[0]+'" class="point" x="'+(X(r[0])-width/2)+'" width="'+width+'" height="'+(h-30)+'" fill="transparent"><title>'+dates[r[0]]+' · '+fmt(r[1])+' actual · '+fmt(r[2])+' forecast</title></rect>';
+ svg.innerHTML=content;
+ scenario();
+}
+el("trend").onclick=e=>{if(e.target.dataset.m!==undefined){el("month").value=e.target.dataset.m;redraw()}};
+el("route").onchange=updateRoute;
+el("month").onchange=redraw;
+el("seats").oninput=scenario;
+el("download").onclick=()=>{
+ const lines=["target,actual,forecast,previous_seats,forecast_load,previous_passengers",...rows.map(([k,a,f,s,l,p])=>[months[k],a,f,s,l/10000,p].join(","))];
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
+ a.download=el("route").value+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+window.addEventListener("resize",redraw);updateRoute();
+</script></body></html>

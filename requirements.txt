@@ -1,0 +1,5 @@
+# The hosted dashboard reads the small, precomputed results.
+numpy==2.3.5
+pandas==2.2.3
+streamlit==1.52.2
+altair==6.4.0
