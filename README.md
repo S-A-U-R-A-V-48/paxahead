@@ -1,97 +1,141 @@
-# United Route Lab
+# PaxAhead
 
-**Can last month's operating figures improve next month's passenger forecast?** This project tests that question on domestic flights operated by United Airlines. It uses public T-100 data, two XGBoost regressors and three simple benchmarks. It is an independent portfolio project with no airline affiliation.
+**Passenger forecasting and seat planning for United Airlines’ domestic routes**
 
-[Windows setup and deployment](Windows_Guide.md) · [Ten-step notebook](Walkthrough.ipynb) · [Data notes](data/README.md) · [Paper](https://doi.org/10.1007/s44163-026-02300-1)
+[Open the dashboard](https://s-a-u-r-a-v-48.github.io/paxahead/) · [Follow one forecast](Walkthrough.ipynb) · [Explore the data](data/README.md) · [View test runs](https://github.com/S-A-U-R-A-V-48/paxahead/actions/workflows/test.yml)
 
-## Start in one minute
+PaxAhead forecasts how many passengers United will carry on each domestic route next month and what share of its seats they’ll fill. It uses public U.S. flight records to compare XGBoost against three simple forecasts.
 
-Open `docs/index.html` locally in a web browser. Select **EWR → SFO** and **July 2025**. The forecast was 71,702 passengers. United carried 67,817. Repeating June’s 66,924 passengers would have been closer. Change the route to see whether that pattern holds elsewhere.
+**The main finding** was that XGBoost reduced network-wide forecast error by **9.02%** compared with repeating last month’s passenger count. It beat that baseline on **374 of 706 routes**. That makes the choice of model worth checking route by route.
 
-The dashboard includes all 706 eligible directions in the main test window. For the six additional months, the API and the full modeling workflow, see [Windows_Guide.md](Windows_Guide.md). On Windows, `start.cmd` sets up Python 3.12 and opens Streamlit if the Python launcher and runtime are already installed.
+## When the simpler forecast wins
 
-## What happened across the network?
+Open the [interactive dashboard](https://s-a-u-r-a-v-48.github.io/paxahead/) and select **Newark → San Francisco (EWR → SFO)**. Compare these two months.
 
-For January 2024 through February 2026, 16,438 route-months had all four forecasts and recorded service. Each direction counts separately. WMAPE is 100 times total absolute error divided by total actual passengers. A lower number means less error.
+| Target month | Actual passengers | Repeat last month | XGBoost forecast | Smaller absolute error |
+|---|---:|---:|---:|---|
+| March 2024 | 53,894 | 45,344 | 53,876 | XGBoost by 8,532 passengers |
+| July 2025 | 67,817 | 66,924 | 70,731 | Last month by 2,021 passengers |
 
-| One-month method | WMAPE | MAE in passengers | RMSE | R² |
-|---|---:|---:|---:|---:|
-| XGBoost, 50 numeric features plus 5 identifiers | 12.10% | 1,612 | 2,244 | 0.963 |
-| Repeat the last observed month | 13.16% | 1,754 | 2,625 | 0.950 |
-| Same target month last year | 13.56% | 1,807 | 2,668 | 0.948 |
-| Previous 12 months, averaged | 15.79% | 2,103 | 3,024 | 0.933 |
+In March, the model came within 18 passengers of the actual count. In July, it overshot by 2,914. Across the entire test period for this direction, XGBoost recorded **5.44%** weighted error, compared with **8.30%** for the previous month.
 
-The model cut WMAPE by **1.06 percentage points**, an **8.05% relative reduction** versus repeating last month. From March through August 2026, the same frozen model scored 11.74% versus 12.82% for persistence on 3,896 additional observations. See [model scores](report/scores.csv).
+Try the seat slider for July. It changes the number of seats while holding the forecast fixed. A second model estimates load factor, the share of seats filled. Its prediction stays fixed as you move the slider.
 
-The separate load-factor model missed by **4.87 percentage points** on average. Its utilization flags had **65.6% accuracy** and **0.563 macro-F1**. Below 70% is low, 70% through 85% is moderate and above 85% is high. The flags are a screening tool. Route margins, fares, passenger spill and customer responses to new capacity are unobserved.
+## Results
 
-### Two results worth discussing
+The main backtest covers **16,438 monthly forecasts** from January 2024 through February 2026. Each direction counts separately, and every method is scored on the same observations.
 
-- **Delay matters.** A second model used a four-month horizon to approximate the effect of older data. On its own 16,200 comparable rows, the seasonal benchmark scored 13.46% against XGBoost's 17.02%. This is a sensitivity check. A real deployment needs historical release dates and unrevised snapshots. [Four-month scores](report/four_month_scores.csv)
-- **Additional variables helped unevenly.** A separate experiment retained all columns within each feature group. Passenger history and identifiers scored 12.08%. Adding capacity reached 11.72%, then competition reached 11.56%. Adding network variables moved the result to 11.60%. This comparison is exploratory. The 12.10% headline uses the prespecified feature-ranking approach. The strongest exploratory score still needs fresh evaluation. [Feature experiments](report/families.csv)
+| One-month forecast | WMAPE ↓ | Mean absolute error ↓ | R² ↑ |
+|---|---:|---:|---:|
+| **XGBoost** | **11.97%** | **1,595 passengers** | **0.964** |
+| Previous month | 13.16% | 1,754 passengers | 0.950 |
+| Same month last year | 13.56% | 1,807 passengers | 0.948 |
+| Trailing 12-month average | 15.79% | 2,103 passengers | 0.933 |
 
-## Relationship to the paper
+Weighted mean absolute percentage error (WMAPE) divides the sum of absolute forecast errors by the sum of actual passengers. The drop from 13.16% to 11.97% is **1.19 percentage points**, or **9.02% relative** using the unrounded scores. Counting route wins gives every direction equal weight, while network WMAPE gives busier routes more influence.
 
-Based on M. Z. Younas and M. R. Younas, [Capacity and competition aware machine learning for airline route passenger traffic forecasting and operational decision support](https://doi.org/10.1007/s44163-026-02300-1), *Discover Artificial Intelligence* 6, 1660 (2026). The code is an independent United-specific adaptation. The paper’s multi-carrier score of 11.91% is a reference on a different sample.
+### What changed with the forecast horizon?
 
-| Decision | Implementation |
-|---|---|
-| Sample | Domestic US scheduled passenger segments. Compute competition across carriers, then focus on UA. The carrier identifier becomes constant and is omitted. |
-| Eligibility | Require at least 24 observed months by the forecast origin. This avoids using the route’s future lifetime to select it. Missing months stay missing. |
-| Timing | Exact calendar matching. Exclude 2020–21. Train on 24,210 labeled observations through 2022. Calibrate on 6,624 observations in 2023. Split by target month. |
-| Features | 104 numeric candidates including 1, 2, 3, 6, 9 and 12 month lags and 3, 6 and 12 month histories. Use BTS city-market IDs for metro proxies. Train-only Extra Trees ranks the top 50. Five ordinal identifiers bring the total to 55. |
-| Estimator | Fit two regressors to log1p of passenger counts and load factor. Each uses 900 trees, depth 7, learning rate 0.035, row and column subsampling 0.90, L1 0.05, L2 2 and seed 42. The load model shares the passenger feature shortlist. |
-| Uncertainty | Pool absolute 2023 calibration errors. The empirical 90% band covered 90.61% of main test observations and 88.78% of extension observations. Dependence and drift limit coverage guarantees. |
-| Differences | The paper reports a broader experimental suite. This version concentrates on the main regressions, simple baselines and feature comparisons. It derives screening flags from predicted load instead of fitting a separate classifier. |
+Four months ahead, the **same month last year** was a better guide. It scored 13.46% WMAPE against 17.17% for XGBoost on 16,200 comparable observations. This matters because public traffic data arrives with a delay. The one-month study assumes the previous month’s complete figures are already available.
 
-The main split requires missing-target rows to be excluded. Performance is conditional on continued service. We do not know the future schedule, so a forecast for a discontinued route can be misleading. Training rows are allowed to have missing historical features and use training medians. Requiring every historical baseline in training would exclude the 2022 recovery because 2021 is absent. In a preliminary stricter training run, WMAPE was 11.58%. We retained 2022 in the documented method to cover the recovery. Treat the test as a historical comparison after development.
+The four-month experiment tests how performance changes with older inputs. Reconstructing a real-time forecast would also require the release dates and data revisions available at each decision point.
 
-## Run with Python 3.12
+### How reliable were the forecasts?
 
-Use the commands below in an activated virtual environment. Windows users can instead use the explicit interpreter paths in [the guide](Windows_Guide.md).
+- **Later months.** From March through August 2026, the frozen model scored 11.44% WMAPE on 3,896 more observations. Repeating the previous month scored 12.82%.
+- **Seat utilization.** The load-factor model missed the actual share of occupied seats by 4.90 percentage points on average in the main test.
+- **Uncertainty.** The 90% passenger prediction interval, calibrated on 2023 errors, contained 91.08% of actual counts in the main test. Individual routes can have different coverage.
+
+[One-month scores](report/scores.csv) · [Four-month scores](report/four_month_scores.csv) · [Load and interval diagnostics](report/diagnostics.csv) · [Feature comparisons](report/families.csv)
+
+## Run locally
+
+The repository includes the prepared dataset and saved predictions. You can explore the dashboard without downloading raw files or retraining the models.
+
+Use **Python 3.12**. On Windows, open PowerShell in the folder where you want to keep the project.
+
+```powershell
+git clone https://github.com/S-A-U-R-A-V-48/paxahead.git
+cd paxahead
+.\start.cmd
+```
+
+The launcher creates a virtual environment, installs dependencies, runs the tests and starts Streamlit. Open [localhost:8501](http://localhost:8501) or the address shown in the terminal.
+
+<details>
+<summary>Manual setup on macOS or Linux</summary>
 
 ```bash
+git clone https://github.com/S-A-U-R-A-V-48/paxahead.git
+cd paxahead
+python3.12 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python -m pytest -q
 python -m streamlit run app.py
 ```
 
-Run these from another terminal for the training and planning workflow.
+</details>
+
+### Reproduce the analysis
+
+Run the commands below from the repository root with the virtual environment active. On Windows, you can replace `python` with `.\.venv\Scripts\python.exe`. Use a second terminal if Streamlit is running.
 
 ```bash
+# Check the pipeline with a short training run
 python -m route_lab.train --quick
+
+# Train both full models and compare groups of features
 python -m route_lab.train --experiments
+
+# Predict July 2025 using records through June
 python -m route_lab.forecast --route EWR-SFO --as-of 2025-06
+
+# Compare a longer forecast horizon in a separate folder
 python -m route_lab.train --horizon 4 --out scratch/lag4
-python -m route_lab.allocate --origin EWR --month 2025-07 --seats 1500
+
+# Rebuild the standalone HTML dashboard
 python -m route_lab.export
+```
+
+The full one-month run refreshes the local `report/` files. Trained models stay in `models/` and are excluded from Git. The figures above use the [committed forecast results](report/backtest.csv.gz). Saved notebook outputs may reflect a different run. Run the notebook cells again to read the current reports.
+
+### Try a seat allocation scenario
+
+```bash
+python -m route_lab.allocate --origin EWR --month 2025-07 --seats 1500
+```
+
+The [linear program](route_lab/allocate.py) distributes up to 1,500 hypothetical extra seats across eligible departures from Newark. It prioritizes routes with the highest forecast volume relative to prior seats. The model caps each allocation at the extra seats needed to bring forecast utilization down to 85%.
+
+This exercise holds passenger volume fixed. It leaves out aircraft rotations, return flights, airport slots, fares and costs. The output is a planning scenario, and it cannot establish a revenue gain or a feasible flight schedule.
+
+### Query a historical forecast
+
+```bash
 python -m uvicorn api:app --port 8000
 ```
 
-The full training run writes models locally. They are excluded from Git. On a fresh checkout, the apps use the scored reports. For a new forecast, train once and then use the forecast command. The included data ends in August 2026. The September 2026 estimates in `report/next.csv` are a historical projection from that cutoff, with no scored September outcomes.
+Open the [FastAPI documentation](http://127.0.0.1:8000/docs) or try the [July 2025 EWR–SFO forecast with 10% more seats](http://127.0.0.1:8000/forecast/EWR-SFO?month=2025-07&change_pct=10). The API serves saved predictions. The forecast command above runs the trained model.
 
-## Read the code in this order
+## Data and modeling decisions
 
-| File | What to look for |
+| Step | Decision |
 |---|---|
-| [prepare.py](route_lab/prepare.py) | Why the other airlines are needed before filtering to UA |
-| [features.py](route_lab/features.py) | Why April cannot fill a missing May and how a target gets its own date |
-| [train.py](route_lab/train.py) | Which data the imputer, feature selector, encoder and models can see |
-| [measures.py](route_lab/measures.py) | How absolute, squared and weighted errors answer different questions |
-| [forecast.py](route_lab/forecast.py) | How to score a route with all future rows removed |
-| [allocate.py](route_lab/allocate.py) | A linear program that assigns extra seats to high-pressure routes, capped by the gap to 85% utilization |
-| [app.py](app.py) and [api.py](api.py) | Streamlit and FastAPI over the saved report |
-| [export.py](route_lab/export.py) | How to rebuild a self-contained HTML file for GitHub Pages |
-| [tests](tests/test_project.py) | Calendar gaps, target leakage, feature checks, model fitting, API and dashboard behavior |
+| Prepare the data | Aggregate public U.S. Bureau of Transportation Statistics T-100 segments into 93,826 United route-months from January 2015 through August 2026, excluding 2020–21. |
+| Measure competition | Calculate carrier count, competing seats and seat concentration before filtering to United’s operating code, `UA`. Regional partners reporting under separate codes remain separate. |
+| Build histories | Require 24 observed months by the forecast date. Match lags by calendar month so a missing month cannot silently become the preceding month. |
+| Split by target date | Fit on 24,210 observations through 2022. Reserve 6,624 observations in 2023 for validation and interval calibration. Begin the main test in January 2024. |
+| Train the models | Fit imputation, category encoding and feature ranking on training data only. Use 50 ranked numeric features and five identifiers in separate XGBoost models for passenger counts and load factor. |
 
-The allocation example treats a seat as divisible across the departure airport’s routes in the monthly plan and rounds the solution to whole seats. It favors higher forecast-volume-to-prior-seat ratios. It lacks aircraft types, round trips, slot constraints, costs and fares. It cannot recommend an actual schedule or quantify profit.
+The evaluation covers established routes that continued operating in the target month and had all comparison forecasts available. T-100 measures passengers who flew. It cannot tell us how many people wanted a seat but could not get one.
 
-## Sharing results responsibly
+[Data sources and download instructions](data/README.md) · [Feature engineering](route_lab/features.py) · [Training pipeline](route_lab/train.py) · [Tests](tests/test_project.py)
 
-A concise portfolio description after you reproduce the run could read as follows.
+## Research credit
 
-> Adapted a published passenger forecasting approach to 706 United Airlines domestic routes. Evaluated 16,438 monthly forecasts, reducing weighted absolute percentage error from 13.16% to 12.10% versus last-month persistence. Built interactive route diagnostics and tested how a longer data delay changes the preferred model.
+PaxAhead adapts the calendar-based forecasting approach described by Muhammad Zeeshan Younas and Muhammad Rizwan Younas in [*Capacity and competition aware machine learning for airline route passenger traffic forecasting and operational decision support*](https://doi.org/10.1007/s44163-026-02300-1), *Discover Artificial Intelligence* 6, 1660 (2026).
 
-Use the numbers you actually reproduce. If your data vintage, code or sample changes, update this description and the metrics above.
-#   p a x a h e a d  
- 
+This implementation focuses on United-operated U.S. domestic routes. It adds a four-month timing experiment, a constrained seat allocation exercise and an interactive route dashboard. All performance figures above come from this repository’s own backtests. The paper evaluates a broader set of carriers.
+
+Independent portfolio project by [Saurav Sahu](https://github.com/S-A-U-R-A-V-48). No affiliation with United Airlines.
